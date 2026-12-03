@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Olist 电商增长诊断 · 订单涨、GMV 跌</title>
+<meta name="description" content="基于 Olist 巴西电商 96,478 笔已送达订单，逐层拆解 2018 年 8 月 GMV 环比下滑 3.9%：量价结构、品类、单品、用户、商家与履约。">
+<link rel="stylesheet" href="styles.css">
+<noscript><style>.reveal{opacity:1!important}</style></noscript>
+</head>
+<body>
+<div id="tip" class="tip"></div>
+
+<nav class="nav">
+  <div class="container nav-inner">
+    <div class="brand"><span class="dot"></span>OLIST / GMV 诊断</div>
+    <div class="nav-links">
+      <a href="#context">背景</a><a href="#question">问题</a><a href="#data">数据</a>
+      <a href="#analysis">分析</a><a href="#actions">结论</a><a href="#appendix">附录</a>
+    </div>
+  </div>
+  <div class="progress"></div>
+</nav>
+
+<main>
+<!-- HERO -->
+<header class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow">Olist · 电商增长诊断</span>
+        <h1>订单在涨，<br><span class="grad">GMV 为什么在跌</span></h1>
+        <p class="lead">Olist 是巴西的一个电商平台，连接商家与消费者。2018 年 8 月，平台 GMV（成交总额）环比下降 3.9%，订单量却增长 3.1%。</p>
+        <p class="lead" style="font-size:17px">这组反差说明，问题不在“有没有人买”，而在“每单值多少钱”。这份报告按分析过程展开：先交代业务与指标，再拆解问题、确认数据，逐层定位到品类、单品、用户、商家和履约，最后给出行动建议。</p>
+        <div class="maker-note"><span class="maker-label">制作说明</span><span class="maker-text">本页<b class="maker-own">图表与数据分析均由本人完成</b>；<b class="maker-ai">AI 仅用于网站搭建</b>。</span></div>
+        <div class="hero-meta">
+          <span class="tag"><b>MySQL 8</b> · 取数</span><span class="tag"><b>Power BI</b> · 看板</span>
+          <span class="tag"><b>9</b> 张原始表</span><span class="tag"><b>96,478</b> 已送达订单</span>
+          <span class="tag"><b>2016-09 → 2018-08</b></span>
+        </div>
+        <div class="scroll-cue"><span class="bar"></span>从背景开始，逐步看完整推导</div>
+      </div>
+      <aside class="hero-panel reveal">
+        <div class="ph"><span>8 月诊断</span><span>2018-07 → 08</span></div>
+        <div class="hero-kpis">
+          <div class="hk"><div class="v" style="color:var(--red)">−3.9%</div><div class="l">GMV 环比</div></div>
+          <div class="hk"><div class="v" style="color:var(--green)">+3.1%</div><div class="l">订单量环比</div></div>
+          <div class="hk"><div class="v" style="color:var(--red)">−6.8%</div><div class="l">客单价环比</div></div>
+          <div class="hk"><div class="v" style="color:var(--red)">−R$39,136</div><div class="l">GMV 差额</div></div>
+        </div>
+        <div class="hero-callout">订单更多、每单更便宜，是典型的<b>“量增价减”</b>。后面的分析只做一件事：找出价格端到底哪里掉了。</div>
+      </aside>
+    </div>
+  </div>
+</header>
+
+<!-- CONTEXT -->
+<section id="context">
+  <div class="container">
+    <div class="section-hd reveal">
+      <span class="index">01 / 背景</span>
+      <h2>先弄清楚：<br><span class="accent">Olist 的 GMV 由什么决定</span></h2>
+      <p class="lead">Olist 是巴西的电商平台，连接中小商家和消费者。GMV（成交总额）是平台上已成交订单的金额合计，不等于平台收入，也不等于利润。</p>
+      <p class="lead" style="font-size:17px">GMV 可以拆成两个乘数：订单量 × 客单价。客单价再拆成件单价 × 每单件数。这个结构把“GMV 下滑”变成三个可验证的方向：买的人少了、每单买得少了、每件买得便宜了。</p>
+      <p class="section-why"><b>为什么先讲这个：</b>不先解释 GMV 和客单价，后面的百分比就只是数字。本文说的环比，都是 2018 年 8 月对 7 月。</p>
+    </div>
+    <div class="pipeline reveal">
+      <div class="step"><div class="sn">STEP 01</div><div class="st">消费者下单</div><div class="sd">消费者在平台选择商品并支付，形成订单。</div></div>
+      <div class="step"><div class="sn">STEP 02</div><div class="st">商家发货</div><div class="sd">商家接单、备货，把包裹交给物流。</div></div>
+      <div class="step"><div class="sn">STEP 03</div><div class="st">履约配送</div><div class="sd">平台与物流把包裹送到消费者手中。</div></div>
+      <div class="step"><div class="sn">STEP 04</div><div class="st">送达评价</div><div class="sd">订单完成，消费者对这次交易评分。</div></div>
+    </div>
+    <div class="grid-8-4" style="margin-top:22px">
+      <div class="panel reveal">
+        <div class="panel-hd"><div><h3>为什么只看已送达订单</h3><div class="sub">分析对象是成交，不是下单</div></div></div>
+        <p>取消、未送达的订单不进入 GMV 口径；只保留已送达订单，每个指标才对应真实完成的交易。</p>
+        <p>本页的订单金额取整单支付额，包含运费。因此这里说的是消费者支付总额，不是平台收入，也不是商品销售额。</p>
+        <div class="callout blue" style="margin-bottom:0">本报告要回答的问题：<b>8 月 GMV 环比下滑，究竟来自订单量、客单价，还是少数品类和单品的结构变化？</b></div>
+      </div>
+      <div class="panel reveal">
+        <div class="panel-hd"><div><h3>这份报告怎么读</h3><div class="sub">按分析过程展开，不先给结论</div></div></div>
+        <table class="tbl">
+          <tbody>
+            <tr><td>第 2 节</td><td>把“GMV 跌”拆成量、价、结构三个方向</td></tr>
+            <tr><td>第 3 节</td><td>确认数据粒度、指标口径与能力边界</td></tr>
+            <tr><td>第 4 节</td><td>从总量一路下钻到品类、单品、用户、商家、履约</td></tr>
+            <tr><td>第 5 节</td><td>给出结论、行动建议与验证方式</td></tr>
+            <tr><td>附录</td><td>清洗、SQL、建模、能力清单与局限</td></tr>
+          </tbody>
+        </table>
+        <p class="chart-note">术语第一次出现时会用一句话解释；SQL、清洗规则、DAX 统一放在附录。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUESTION -->
+<section id="question">
+  <div class="container">
+    <div class="section-hd reveal">
+      <span class="index">02 / 问题</span>
+      <h2>要回答的不是“GMV 为什么跌”，<br>而是<span class="accent">“量、价、结构哪一端出了问题”</span></h2>
+      <p class="lead">8 月 GMV 环比减少 R$39,136。只看总量，会得出“卖不动了”；拆开看，订单量在涨，客单价在跌。</p>
+      <p class="section-why"><b>为什么先拆问题：</b>不拆乘法结构，容易把“GMV 跌”直接误判成“需求跌”。归因就是把这 3.9% 的跌幅拆到具体因素上。</p>
+    </div>
+    <div class="panel reveal">
+      <div class="panel-hd"><div><h3>四个分析问题</h3><div class="sub">从总量到结构，再到少数品类</div></div><span class="panel-tag">ANALYSIS QUESTIONS</span></div>
+      <table class="tbl">
+        <thead><tr><th>问题</th><th>为什么问</th><th>用什么回答</th></tr></thead>
+        <tbody>
+          <tr><td>是需求萎缩吗？</td><td>如果订单量也跌，才说明没人买。</td><td>订单量环比</td></tr>
+          <tr><td>是每单买得少吗？</td><td>客单价 = 件单价 × 每单件数，两个方向要分开看。</td><td>客单价、件单价、件数/单</td></tr>
+          <tr><td>是价格结构降级吗？</td><td>低价品占比上升，会拉低客单价。</td><td>高 / 中 / 低价品销量结构</td></tr>
+          <tr><td>是少数品类拖累吗？</td><td>总量下滑可能集中在少数头部品类或单品。</td><td>品类瀑布、头部单品</td></tr>
+        </tbody>
+      </table>
+      <div class="callout blue" style="margin-bottom:0">先说明分析边界：这是历史数据的归因分析，不是因果实验。能说明哪一项贡献了跌幅，不能证明唯一原因。结论用于排优先级，不用于下定论。</div>
+    </div>
+  </div>
+</section>
+
+<!-- DATA -->
+<section id="data">
+  <div class="container">
+    <div class="section-hd reveal">
+      <span class="index">03 / 数据</span>
+      <h2>数据是<span class="accent">交易明细</span>，不是一张汇总表</h2>
+      <p class="lead">原始数据是 Olist 巴西电商公开数据集，9 张 CSV，覆盖 2016 年 9 月到 2018 年 8 月。订单、商品、支付、评论、商家、用户分散在不同表里，粒度和行数都不一样。</p>
+      <p class="section-why"><b>为什么先看数据：</b>先确认数据粒度，避免一条订单被商品行、支付行重复计数。</p>
+    </div>
+    <p class="small reveal" style="margin-top:-10px;margin-bottom:20px">宽表就是一行一个订单，把分析要用的字段并到同一张表里；后续每个指标都从这张表复算。金额单位 R$ 为巴西雷亚尔。</p>
+    <div class="pipeline reveal">
+      <div class="step"><div class="sn">STEP 01</div><div class="st">9 张原始表</div><div class="sd">orders / items / payments / reviews / products / sellers / customers…</div></div>
+      <div class="step"><div class="sn">STEP 02</div><div class="st">JOIN + 聚合</div><div class="sd">订单为主线；支付按单汇总，评论按单去重，商品取代表项。</div></div>
+      <div class="step"><div class="sn">STEP 03</div><div class="st">一行一单宽表</div><div class="sd">96,478 行 = 已送达订单数；25 个分析字段。</div></div>
+      <div class="step"><div class="sn">STEP 04</div><div class="st">多维分析</div><div class="sd">月度 / 价格带 / 品类 / 用户 / 商家 / 履约。</div></div>
+    </div>
+    <div class="grid-8-4" style="margin-top:22px">
+      <div class="panel reveal">
+        <div class="panel-hd"><div><h3>这份数据能回答什么，不能回答什么</h3><div class="sub">先把能力边界划清，后面的结论才可信</div></div><span class="panel-tag">SCOPE</span></div>
+        <table class="tbl">
+          <thead><tr><th>能回答</th><th>不能回答</th></tr></thead>
+          <tbody>
+            <tr><td>GMV 的量价结构</td><td>平台利润、毛利</td></tr>
+            <tr><td>品类与单品的跌幅贡献</td><td>商家成本、履约成本</td></tr>
+            <tr><td>用户复购与地域结构</td><td>广告投放回报、流量来源</td></tr>
+            <tr><td>商家集中度</td><td>用户离开的动机、竞品价格</td></tr>
+            <tr><td>履约时效与评分的关系</td><td>8 月下滑的完整因果链</td></tr>
+          </tbody>
+        </table>
+        <p class="chart-note">数据没有成本、毛利、流量来源，所以只能解释 GMV 的构成，不能解释平台赚不赚钱。</p>
+      </div>
+      <div class="panel reveal">
+        <div class="panel-hd"><div><h3>三个必须记住的口径</h3><div class="sub">它们决定后面会不会算错</div></div></div>
+        <table class="tbl">
+          <tbody>
+            <tr><td><b>一行等于一单</b></td><td>宽表一行 = 一个已送达订单。多商品订单取最贵商品作代表项，订单金额取整单支付额，避免商品行放大 GMV。</td></tr>
+            <tr><td><b>件单价是近似</b></td><td>用每单代表商品的售价观察价格水位，不等于所有商品单价的严格平均。</td></tr>
+            <tr><td><b>GMV 含运费</b></td><td>订单金额 = 整单支付额，包含运费；不是商品销售额。</td></tr>
+          </tbody>
+        </table>
+        <div class="callout blue" style="margin-bottom:0">完整表结构、清洗规则与宽表 SQL 放在<a href="#appendix">附录 A / B</a>。主文只用结论：<b>96,478 笔已送达订单，25 个分析字段</b>。</div>
+      </div>
+    </div>
+    <div class="stat-strip reveal">
+      <div class="st"><div class="n">R$15.17M</div><div class="l">全期 GMV</div></div>
+      <div class="st"><div class="n">96,478</div><div class="l">已送达订单</div></div>
+      <div class="st"><div class="n">93,358</div><div class="l">去重用户</div></div>
+      <div class="st"><div class="n">2,959</div><div class="l">有成交商家</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ANALYSIS -->
+<section id="analysis">
+  <div class="container">
+    <div class="section-hd reveal">
+      <span class="index">04 / 逐层分析</span>
+      <h2>分析：<span class="accent">一层一层剥开</span>下滑</h2>
+      <p class="lead">每一层只回答一个问题，并排除一个替代解释。图在正文，SQL 放在附录，避免技术细节打断判断。</p>
+      <p class="section-why"><b>为什么按这个顺序：</b>先量价，再结构，再品类，再单品；每层都用下一层验证上一层的判断。</p>
+    </div>
+
+    <!-- 4.1 -->
+    <div class="panel reveal" style="margin-bottom:18px">
+      <div class="panel-hd"><div><h3>第一层：先看总量，是量的问题还是价的问题</h3><div class="sub">GMV、订单量、客单价 · 2018 年 7 月 vs 8 月</div></div><span class="panel-tag">看板 1</span></div>
+      <div class="kpi-row">
+        <div class="kpi"><div class="k">GMV</div><div class="v">R$ 972,828</div><div class="d down">▼ 3.9% · −39,136</div></div>
+        <div class="kpi"><div class="k">订单量</div><div class="v">6,351</div><div class="d up">▲ 3.1% · +192</div></div>
+        <div class="kpi"><div class="k">客单价</div><div class="v">153.2</div><div class="d down">▼ 6.8%</div></div>
+        <div class="kpi"><div class="k">件单价</div><div class="v">122.1</div><div class="d down">▼ 5.4%</div></div>
+      </div>
+      <div class="grid-2">
+        <div><div class="chart-wrap" id="chart-gmv"></div><div class="chart-note">月度 GMV（R$），2018-07 → 08 为诊断区间。</div></div>
+        <div><div class="chart-wrap" id="chart-aov-orders"></div><div class="chart-note">客单价 vs 订单量：订单上升、客单价下降。</div></div>
+      </div>
+      <div class="callout">结论：GMV 下滑由客单价拖累；订单量逆势 +3.1%，说明需求仍在。若只看 GMV，会误判为“卖不动了”，实际是“每单变便宜”。</div>
+    </div>
+
+    <!-- 4.2 -->
+    <div class="panel reveal" style="margin-bottom:18px">
+      <div class="panel-hd"><div><h3>第二层：每单为什么变便宜？是结构降级，还是同档降价</h3><div class="sub">件单价 · 高 / 中 / 低价品销量</div></div><span class="panel-tag">看板 2</span></div>
+      <div class="grid-2">
+        <div><div class="chart-wrap" id="chart-unit"></div><div class="chart-note">件单价（R$/件，按每单代表商品计算），8 月同步走低。</div></div>
+        <div><div class="chart-wrap" id="chart-band-stack"></div><div class="chart-note">高 / 中 / 低价位销量结构，阈值 R$120 / R$49。</div></div>
+      </div>
+      <div class="grid-3 charts" style="margin-top:16px">
+        <div class="reveal"><h4 style="font-size:14px;margin-bottom:6px">高价品产品销量 <span class="mute mono" style="font-size:11px">≥R$120</span></h4><div class="chart-wrap" id="ribbon-high"></div></div>
+        <div class="reveal"><h4 style="font-size:14px;margin-bottom:6px">中价品产品销量 <span class="mute mono" style="font-size:11px">R$49–120</span></h4><div class="chart-wrap" id="ribbon-mid"></div></div>
+        <div class="reveal"><h4 style="font-size:14px;margin-bottom:6px">低价品产品销量 <span class="mute mono" style="font-size:11px">≤R$49</span></h4><div class="chart-wrap" id="ribbon-low"></div></div>
+      </div>
+      <p class="chart-note">价格带按全期售价的 30 / 70 分位切分：高价 ≥R$120，中价 R$49–120，低价 ≤R$49。</p>
+      <div class="callout">结论：高、中价品销量上升，低价品销量下降，<b>价格结构并未向低端集中</b>；件单价同步回落 → 判断为<b>同档位成交价整体下移</b>，而非结构性降级。这一步排除了“消费降级”的误读。</div>
+    </div>
+
+    <!-- 4.3 -->
+    <div class="panel reveal" style="margin-bottom:18px">
+      <div class="panel-hd"><div><h3>第三层：哪些品类拖累了 GMV</h3><div class="sub">Top10 品类 · 件单价 × GMV 散点 · 品类瀑布</div></div><span class="panel-tag">品类</span></div>
+      <div class="chart-wrap" id="chart-top10cat"></div>
+      <div class="chart-note">Top10 品类 GMV（2018 年 1–8 月），用于识别主力盘。</div>
+      <div class="grid-2" style="margin-top:18px">
+        <div><div class="chart-wrap" id="scatter-jul"></div><div class="chart-note">7 月各品类件单价 × GMV（气泡大小 = 订单量）。</div></div>
+        <div><div class="chart-wrap" id="scatter-aug"></div><div class="chart-note">8 月各品类件单价 × GMV。</div></div>
+      </div>
+      <div class="chart-wrap" id="chart-catwaterfall" style="margin-top:18px"></div>
+      <div class="chart-note">品类 GMV 变化瀑布：从 7 月总量出发，逐类叠加增减，得到 8 月总量（仅统计有品类标签的订单，合计略低于整体 GMV）。</div>
+      <div class="callout">结论：<b>relogios_presentes（手表与礼品，−26.3%）</b>与 <b>ferramentas_jardim（园艺工具，−33.2%）</b>是本期 GMV 损失最集中的主力品类；beleza_saude（+14.4%）、telefonia（+33.5%）、pet_shop（+24.4%）虽增长，但体量与跌幅不足以对冲。rel、fer 列为重点下钻对象。</div>
+    </div>
+
+    <!-- 4.4 -->
+    <div class="panel reveal" style="margin-bottom:18px">
+      <div class="panel-hd"><div><h3>第四层：拖累是普遍下滑，还是头部单品断崖</h3><div class="sub">平均售价 · 订单量 · 运费 · 单品结构</div></div><span class="panel-tag">看板 3</span></div>
+      <div class="grid-3 charts">
+        <div><div class="chart-wrap" id="chart-avgprice"></div><div class="chart-note">平均售价：rel 缓降，fer 大跌。</div></div>
+        <div><div class="chart-wrap" id="chart-orders"></div><div class="chart-note">订单量：两者均回落。</div></div>
+        <div><div class="chart-wrap" id="chart-freight"></div><div class="chart-note">平均运费：rel 下降，fer 基本持平。</div></div>
+      </div>
+      <div class="grid-2" style="margin-top:16px">
+        <div><div class="chart-wrap" id="ribbon-rel"></div><div class="chart-note">rel 订单量变化（按单品）。</div></div>
+        <div><div class="chart-wrap" id="ribbon-fer"></div><div class="chart-note">fer 订单量变化（按单品）。</div></div>
+      </div>
+      <div class="panel-hd" style="margin:24px 0 8px"><div><h3 style="font-size:15px">头部单品观察（7 月 → 8 月订单量）</h3><div class="sub">单品（SKU）指具体商品链接；表中只展示 7 月销量靠前的头部单品</div></div></div>
+      <table class="tbl">
+        <thead><tr><th>品类</th><th>产品 ID</th><th style="text-align:right">7 月</th><th style="text-align:right">8 月</th><th style="text-align:right">环比</th></tr></thead>
+        <tbody id="sku-body"></tbody>
+      </table>
+      <div class="callout">结论：rel 呈量价齐跌、运费同步下降；fer 件单价大跌、运费基本持平，更接近降价清货或低价位单品占比上升。rel 头部单品（d285360f…、64b4f323…）8 月销量近乎归零，需优先排查缺货、下架或被竞品替代。</div>
+    </div>
+
+    <!-- 4.5 -->
+    <div class="panel reveal" style="margin-bottom:18px">
+      <div class="panel-hd"><div><h3>第五层：价格、运费、履约、口碑，哪个更关键</h3><div class="sub">rel / fer 的驱动因子对照</div></div><span class="panel-tag">看板 4</span></div>
+      <div class="drivers">
+        <div class="driver-panel">
+          <div class="dh"><h4>rel · relogios_presentes</h4><span class="cat">量价齐跌</span></div>
+          <div class="drv-row"><span class="fl">件单价</span><div class="track"><i style="width:90%"></i></div><span class="lv">强</span></div>
+          <div class="drv-row"><span class="fl">运费</span><div class="track"><i style="width:48%"></i></div><span class="lv">中</span></div>
+          <div class="drv-row"><span class="fl">履约时效</span><div class="track"><i style="width:44%"></i></div><span class="lv">中</span></div>
+          <div class="drv-row"><span class="fl">评论口碑</span><div class="track"><i style="width:30%"></i></div><span class="lv">弱</span></div>
+          <p>头部单品断崖是更直接的量因；价格与运费同向回落。</p>
+        </div>
+        <div class="driver-panel">
+          <div class="dh"><h4>fer · ferramentas_jardim</h4><span class="cat">降价清货</span></div>
+          <div class="drv-row"><span class="fl">件单价</span><div class="track"><i style="width:82%"></i></div><span class="lv">强</span></div>
+          <div class="drv-row"><span class="fl">运费</span><div class="track"><i style="width:64%"></i></div><span class="lv">中偏强</span></div>
+          <div class="drv-row"><span class="fl">履约时效</span><div class="track"><i style="width:40%"></i></div><span class="lv">中</span></div>
+          <div class="drv-row"><span class="fl">评论口碑</span><div class="track"><i style="width:26%"></i></div><span class="lv">弱</span></div>
+          <p>重货件均运费更高，对转化有压制；件单价大跌更像降价放量。</p>
+        </div>
+      </div>
+      <div class="callout" style="margin-top:18px">结论：rel / fer 销量回落受价格、运费、履约多因素共同影响，<b>单因素相关性偏弱，尚不能判定运费为主要拖累</b>。这里的“强 / 中 / 弱”是基于多张图的判断，不是回归系数。fer 重货可继续关注运费；rel 头部单品缺货与竞品替代应优先排查。</div>
+    </div>
+
+    <!-- 4.6 -->
+    <div class="panel reveal" style="margin-bottom:18px">
+      <div class="panel-hd"><div><h3>第六层：用户结构有没有放大下滑</h3><div class="sub">用户类型 · 复购分布 · 各州 GMV</div></div><span class="panel-tag">用户</span></div>
+      <div class="kpi-row">
+        <div class="kpi"><div class="k">新用户占比</div><div class="v">97.7<small>%</small></div><div class="d warn">高度依赖拉新</div></div>
+        <div class="kpi"><div class="k">复购率（≥2 单）</div><div class="v">3.0<small>%</small></div><div class="d down">结构性短板</div></div>
+        <div class="kpi"><div class="k">人均下单</div><div class="v">1.03</div><div class="d down">几乎一单一客</div></div>
+        <div class="kpi"><div class="k">SP 州订单占比</div><div class="v">42.0<small>%</small></div><div class="d up">Top5 合计 77.2%</div></div>
+      </div>
+      <div class="grid-3 charts">
+        <div><div class="chart-wrap" id="chart-usertype"></div><div class="chart-note">用户类型结构（新 / 老 / 回流）。</div></div>
+        <div><div class="chart-wrap" id="chart-repurchase"></div><div class="chart-note">复购用户数：下单次数分布（对数纵轴）。</div></div>
+        <div><div class="chart-wrap" id="chart-states"></div><div class="chart-note">各州 GMV 结构（2018 年）。</div></div>
+      </div>
+      <p class="chart-note" style="margin-top:12px">口径：新用户 = 首次下单；老用户 = 上次下单 ≤90 天；回流 = &gt;90 天；复购 = 同一用户唯一 ID 下单 ≥2 次。SP 为圣保罗州。</p>
+      <div class="callout">结论：用户结构高度依赖拉新，老客 + 回流合计仅约 2.3%；全平台仅约 3.0% 用户下单 ≥2 次。<b>留存与复购是最突出的结构性短板</b>；地域上 SP 贡献 42.0%，前五州 77.2%，增长集中在东南部。这解释的是增长脆弱性，不是 8 月单月下滑的直接原因。</div>
+    </div>
+
+    <!-- 4.7 -->
+    <div class="panel reveal" style="margin-bottom:18px">
+      <div class="panel-hd"><div><h3>第七层：商家结构是集中还是分散</h3><div class="sub">商家数 · 商家 GMV · Top10 商家 · 80/20 集中度</div></div><span class="panel-tag">商家</span></div>
+      <div class="chart-wrap" id="chart-seller-count"></div>
+      <div class="grid-2" style="margin-top:16px">
+        <div><div class="chart-wrap" id="chart-seller-gmv"></div><div class="chart-note">商家 GMV 结构（按活跃度）。</div></div>
+        <div><div class="chart-wrap" id="chart-pareto"></div><div class="chart-note">GMV 集中度：前 18.7% 商家贡献 80%。</div></div>
+      </div>
+      <div class="chart-wrap" id="chart-top-sellers" style="margin-top:16px"></div>
+      <div class="chart-note">Top10 商家 GMV 走势。</div>
+      <div class="callout">结论：平台呈长尾分散结构，头部集中度低、无明显头部依赖；约两成商家仅成交一单，沉默卖家基数不小。政策应向<b>中腰部成长卖家</b>倾斜，而非只维护少数头部。这是结构描述，不是 8 月下滑的直接原因。</div>
+    </div>
+
+    <!-- 4.8 -->
+    <div class="panel reveal">
+      <div class="panel-hd"><div><h3>第八层：履约和口碑有没有拖累</h3><div class="sub">预期 vs 实际送达 · 评论分数 vs 超时率</div></div><span class="panel-tag">履约</span></div>
+      <div class="kpi-row">
+        <div class="kpi"><div class="k">平均实际送达</div><div class="v">12.5<small> 天</small></div><div class="d up">快于承诺</div></div>
+        <div class="kpi"><div class="k">平均预期送达</div><div class="v">24.4<small> 天</small></div><div class="d">承诺口径</div></div>
+        <div class="kpi"><div class="k">超时率</div><div class="v">6.8<small>%</small></div><div class="d down">6,534 单</div></div>
+        <div class="kpi"><div class="k">1★ 订单超时率</div><div class="v">36.5<small>%</small></div><div class="d down">5★ 仅 1.9%</div></div>
+      </div>
+      <div class="grid-2">
+        <div><div class="chart-wrap" id="chart-delivery"></div><div class="chart-note">预期 vs 实际送达耗时（天）。</div></div>
+        <div><div class="chart-wrap" id="chart-scorelate"></div><div class="chart-note">评论分数 vs 超时率（按月）。</div></div>
+      </div>
+      <div class="callout">结论：平台整体履约偏快，但约 <b>6.8%</b> 订单超时；超时与低分强相关——1 星订单约 36.5% 超时，5 星仅 1.9%，评分随超时率单调下降。这更像是复购与口碑的长期杠杆，不能据此判定超时是 8 月 GMV 下滑的主因。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ACTIONS -->
+<section id="actions">
+  <div class="container">
+    <div class="section-hd reveal">
+      <span class="index">05 / 结论</span>
+      <h2>结论：先修头部供给，<br>再修<span class="accent">价格与复购</span></h2>
+      <p class="lead">把前面的证据按“影响 × 可执行性”排序。先做能最快验证、又直接对着 GMV 缺口的动作。</p>
+      <p class="section-why"><b>为什么这样排序：</b>头部单品供给最直接、可快速验证；价格与复购是中期杠杆；履约治理影响长期口碑。</p>
+    </div>
+    <div class="panel reveal">
+      <div class="panel-hd"><div><h3>四条结论与对应证据</h3><div class="sub">结论只写到数据支持的位置</div></div><span class="panel-tag">FINDINGS</span></div>
+      <table class="tbl">
+        <thead><tr><th>结论</th><th>支撑证据</th><th>对业务意味着什么</th></tr></thead>
+        <tbody>
+          <tr><td>8 月是量增价减</td><td>GMV −3.9%、订单 +3.1%、客单价 −6.8%</td><td>先看价格端，不要误判为需求萎缩</td></tr>
+          <tr><td>价格不是结构降级</td><td>高 / 中价销量升、低价销量降；件单价整体下移</td><td>更像同档位成交价走低</td></tr>
+          <tr><td>rel / fer 是主要拖累</td><td>rel −26.3%、fer −33.2%；rel 头部单品近乎归零</td><td>优先排查头部单品供给与价格策略</td></tr>
+          <tr><td>用户与商家结构偏弱</td><td>新客 97.7%、复购 3.0%；18.7% 商家贡献 80% GMV</td><td>复购与商家分层是中期动作</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="recs reveal" style="margin-top:18px">
+      <div class="rec"><div class="rn">01</div><div><h4>rel：优先排查头部单品供给</h4><p><b>为什么：</b>d285360f、64b4f323 等头部单品 8 月订单从 44、24 跌到接近 0。<br><b>做什么：</b>先查缺货、下架、竞品替代；恢复爆款供给是最高杠杆动作。<br><b>看什么：</b>头部单品可售率、8 月 GMV 缺口是否回补。</p><div class="prio">PRIORITY · P0 · 影响大 / 可快速验证</div></div></div>
+      <div class="rec"><div class="rn">02</div><div><h4>fer：价格与运费组合优化</h4><p><b>为什么：</b>件单价大跌，运费持平在高位（R$29.5），继续降价放量的空间有限。<br><b>做什么：</b>拆解重货线路运费，评估包邮门槛或仓配前置。<br><b>看什么：</b>件单价、运费/单、GMV 是否同步改善。</p><div class="prio">PRIORITY · P1</div></div></div>
+      <div class="rec"><div class="rn">03</div><div><h4>复购：搭建 30 / 60 / 90 天召回链路</h4><p><b>为什么：</b>复购率只有 3.0%，老客 + 回流合计约 2.3%，增长几乎全靠拉新。<br><b>做什么：</b>首单后按 30 / 60 / 90 天触达，比如优惠券、到货提醒、凑单包邮。<br><b>看什么：</b>复购率、2 单及以上用户占比。</p><div class="prio">PRIORITY · P1 · 结构性改善</div></div></div>
+      <div class="rec"><div class="rn">04</div><div><h4>商家：分层扶持中腰部</h4><p><b>为什么：</b>前 18.7% 商家贡献 80% GMV，约两成商家只成交一单，长尾沉默基数大。<br><b>做什么：</b>对单次成交、长期沉默的商家做分层，给曝光扶持、佣金减免、开店辅导。<br><b>看什么：</b>活跃商家数、GMV 集中度、中腰部商家贡献。</p><div class="prio">PRIORITY · P2</div></div></div>
+      <div class="rec"><div class="rn">05</div><div><h4>履约：按线路治理超时</h4><p><b>为什么：</b>1 星订单 36.5% 超时，5 星只有 1.9%，超时与低分强相关。<br><b>做什么：</b>按商家 / 品类 / 线路拆分超时率，优先治理高延迟线路；预期时效算法对慢线路收窄承诺。<br><b>看什么：</b>超时率、评分、复购率。</p><div class="prio">PRIORITY · P1 · 直接影响评分</div></div></div>
+    </div>
+    <div class="callout blue reveal">如果只能做一件事：先查 rel 头部单品的供给。它是最直接、可快速验证的 GMV 缺口，也最容易在下一周期看到回补。</div>
+
+    <div class="panel reveal" style="margin-top:18px">
+      <div class="panel-hd"><div><h3>下一步怎么验证</h3><div class="sub">把相关关系变成可检验的假设</div></div><span class="panel-tag">NEXT</span></div>
+      <table class="tbl">
+        <thead><tr><th>动作</th><th>怎么验证</th><th>看什么指标</th></tr></thead>
+        <tbody>
+          <tr><td>头部单品供给核查</td><td>对 rel 头部单品做库存、下架、竞品对照</td><td>可售率、8 月 GMV 缺口是否回补</td></tr>
+          <tr><td>fer 价格与运费测试</td><td>按线路拆运费，做包邮门槛或仓配前置的小规模测试</td><td>件单价、运费/单、GMV</td></tr>
+          <tr><td>复购召回</td><td>30 / 60 / 90 天触达，分组对比</td><td>复购率、2 单及以上用户占比</td></tr>
+          <tr><td>履约治理</td><td>按线路拆超时率，优先治理高延迟线路</td><td>超时率、评分、复购率</td></tr>
+        </tbody>
+      </table>
+      <div class="callout" style="margin-bottom:0">分析局限与待补数据清单放在<a href="#appendix">附录 F</a>。这份报告能排优先级，但不能替代实验。</div>
+    </div>
+  </div>
+</section>
+
+<!-- APPENDIX -->
+<section id="appendix">
+  <div class="container">
+    <div class="section-hd reveal">
+      <span class="index">06 / 附录</span>
+      <h2>技术细节与<span class="accent">复算说明</span></h2>
+      <p class="lead">主文只保留业务判断；下面是表结构、清洗、SQL、建模和口径细节，供复核。</p>
+      <p class="section-why"><b>为什么放在附录：</b>技术细节会影响结论是否成立，但不应该挡在主叙事前面。</p>
+    </div>
+    <div class="appendix reveal">
+      <details class="appendix-item">
+        <summary>附录 A · 数据源、清洗与口径</summary>
+        <div class="appendix-body">
+          <h4>9 张原始表</h4>
+          <table class="tbl">
+            <thead><tr><th>表</th><th style="text-align:right">行数</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">orders</td><td class="mono" style="text-align:right">99,441</td></tr>
+              <tr><td class="mono">order_items</td><td class="mono" style="text-align:right">112,650</td></tr>
+              <tr><td class="mono">payments</td><td class="mono" style="text-align:right">103,886</td></tr>
+              <tr><td class="mono">reviews</td><td class="mono" style="text-align:right">99,224</td></tr>
+              <tr><td class="mono">products</td><td class="mono" style="text-align:right">32,951</td></tr>
+              <tr><td class="mono">sellers</td><td class="mono" style="text-align:right">3,095</td></tr>
+              <tr><td class="mono">customers</td><td class="mono" style="text-align:right">99,441</td></tr>
+              <tr><td class="mono">geolocation</td><td class="mono" style="text-align:right">1,000,163</td></tr>
+              <tr><td class="mono">category_translation</td><td class="mono" style="text-align:right">71</td></tr>
+            </tbody>
+          </table>
+
+          <h4>8 项清洗与口径统一</h4>
+          <table class="tbl">
+            <thead><tr><th>问题</th><th>处理方式</th><th>影响 / 口径</th></tr></thead>
+            <tbody>
+              <tr><td>全部字段为 varchar</td><td class="mono">CAST / DECIMAL / STR_TO_DATE</td><td>价格、日期可用于聚合与比较</td></tr>
+              <tr><td>一单多商品</td><td class="mono">ROW_NUMBER 取最贵商品为代表项</td><td>保留订单粒度，商品属性不重复</td></tr>
+              <tr><td>一单多笔支付</td><td class="mono">GROUP BY order_id + SUM</td><td>订单金额 = 整单支付额</td></tr>
+              <tr><td>一单多条评论</td><td class="mono">ROW_NUMBER 取最新回复</td><td>避免评论 JOIN 放大行数</td></tr>
+              <tr><td>送达时间为空</td><td class="mono">LEFT JOIN 保留，统计时排除</td><td>仅 8 单缺失，不影响结论</td></tr>
+              <tr><td>品类缺失</td><td>保留并标记「未知」</td><td>1,356 行无品类，未强行填充</td></tr>
+              <tr><td>订单状态混杂</td><td class="mono">WHERE order_status='delivered'</td><td>口径收敛到已成交、可评价订单</td></tr>
+              <tr><td>价格带切分</td><td class="mono">PERCENT_RANK 求 30/70 分位</td><td>阈值 R$49 / R$120</td></tr>
+            </tbody>
+          </table>
+          <div class="callout blue" style="margin-bottom:0">关键取舍：分析对象是「成交」而非「下单」，因此统一以 <b>delivered</b> 订单为准；多商品订单用「最贵商品 + 整单金额」同时满足商品维度与 GMV 口径，避免二选一造成偏差。</div>
+        </div>
+      </details>
+
+      <details class="appendix-item">
+        <summary>附录 B · 宽表取数 SQL</summary>
+        <div class="appendix-body">
+          <div class="code code--scroll">
+            <div class="code-hd"><span class="fn">build_wide_table.sql</span><span class="lang">SQL · 可滚动</span><button class="copy-btn">复制</button></div>
+<pre class="sql">WITH item_rank AS (
+  SELECT oi.*,
+         ROW_NUMBER() OVER (PARTITION BY order_id
+                            ORDER BY CAST(price AS DECIMAL(12,2)) DESC) AS rn
+  FROM olist_order_items_dataset oi
+),
+pay AS (
+  SELECT order_id,
+         SUM(CAST(payment_value AS DECIMAL(12,2))) AS order_amount,
+         SUBSTRING_INDEX(GROUP_CONCAT(payment_type ORDER BY payment_sequential), ',', 1) AS pay_type
+  FROM olist_order_payments_dataset
+  GROUP BY order_id
+),
+rev AS (
+  SELECT order_id, review_score,
+         STR_TO_DATE(review_creation_date,'%Y-%m-%d %H:%i:%s') AS review_dt,
+         STR_TO_DATE(review_answer_timestamp,'%Y-%m-%d %H:%i:%s') AS reply_dt,
+         ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY review_answer_timestamp DESC) AS rn
+  FROM olist_order_reviews_dataset
+)
+SELECT oi.product_id AS 产品ID, oi.seller_id AS 商家ID, o.order_id AS 订单ID,
+       c.customer_id AS 用户订单ID,
+       DATE_FORMAT(STR_TO_DATE(o.order_purchase_timestamp,'%Y-%m-%d'),'%Y-%m') AS 下单月份,
+       DATEDIFF(STR_TO_DATE(o.order_delivered_customer_date,'%Y-%m-%d %H:%i:%s'),
+                STR_TO_DATE(o.order_purchase_timestamp,'%Y-%m-%d %H:%i:%s')) AS 实际送达耗时,
+       DATEDIFF(STR_TO_DATE(o.order_estimated_delivery_date,'%Y-%m-%d'),
+                STR_TO_DATE(o.order_purchase_timestamp,'%Y-%m-%d %H:%i:%s')) AS 预期送达耗时,
+       CASE WHEN STR_TO_DATE(o.order_delivered_customer_date,'%Y-%m-%d %H:%i:%s')
+                 &gt; STR_TO_DATE(o.order_estimated_delivery_date,'%Y-%m-%d')
+            THEN '超时' ELSE '未超时' END AS 超时送达,
+       c.customer_unique_id AS 用户唯一ID, c.customer_city AS 用户所在城市,
+       c.customer_state AS 用户所在洲, r.review_score AS 评论分数,
+       DATEDIFF(r.reply_dt, r.review_dt) AS 回复耗时,
+       p.pay_type AS 支付方式, p.order_amount AS 订单金额,
+       CAST(oi.price AS DECIMAL(12,2)) AS 产品售价,
+       CAST(oi.freight_value AS DECIMAL(12,2)) AS 运费,
+       pr.product_category_name AS 产品品类, se.seller_state AS 商家所在洲
+FROM olist_orders_dataset o
+JOIN olist_customers_dataset c ON o.customer_id = c.customer_id
+JOIN item_rank oi ON o.order_id = oi.order_id AND oi.rn = 1
+LEFT JOIN pay p ON o.order_id = p.order_id
+LEFT JOIN rev r ON o.order_id = r.order_id AND r.rn = 1
+LEFT JOIN olist_products_dataset pr ON oi.product_id = pr.product_id
+LEFT JOIN olist_sellers_dataset se ON oi.seller_id = se.seller_id
+WHERE o.order_status = 'delivered';</pre>
+          </div>
+          <p class="chart-note">口径：一行 = 一个已送达订单；商品 / 售价 / 运费取该单「最贵商品」为代表项；订单金额取整单支付汇总，保证 GMV 不重复计。</p>
+        </div>
+      </details>
+
+      <details class="appendix-item">
+        <summary>附录 C · 趋势、价格带与品类 SQL</summary>
+        <div class="appendix-body">
+          <h4>月度趋势</h4>
+          <div class="code">
+            <div class="code-hd"><span class="fn">monthly_trend.sql</span><span class="lang">SQL</span><button class="copy-btn">复制</button></div>
+<pre class="sql">SELECT DATE_FORMAT(下单月份, '%Y-%m') AS ym,
+       SUM(订单金额)                        AS gmv,
+       COUNT(DISTINCT 订单ID)               AS orders,
+       ROUND(SUM(订单金额) / COUNT(DISTINCT 订单ID), 2) AS aov,
+       ROUND(AVG(产品售价), 2)              AS unit_price
+FROM olist_detail_wide
+GROUP BY ym
+ORDER BY ym;</pre>
+          </div>
+
+          <h4>价格带阈值与各价位销量</h4>
+          <div class="code">
+            <div class="code-hd"><span class="fn">price_band.sql</span><span class="lang">SQL</span><button class="copy-btn">复制</button></div>
+<pre class="sql">-- ① 用分位数确定阈值（30 / 70 分位）
+WITH p AS (
+  SELECT 产品售价, PERCENT_RANK() OVER (ORDER BY 产品售价) AS pr
+  FROM olist_detail_wide
+)
+SELECT MIN(CASE WHEN pr &gt;= 0.30 THEN 产品售价 END) AS q30,
+       MIN(CASE WHEN pr &gt;= 0.70 THEN 产品售价 END) AS q70
+FROM p;
+
+-- ② 按月统计各价位销量
+SELECT 下单月份,
+  SUM(CASE WHEN 产品售价 &gt;= 120 THEN 1 ELSE 0 END)                  AS 高价,
+  SUM(CASE WHEN 产品售价 &gt; 49 AND 产品售价 &lt; 120 THEN 1 ELSE 0 END) AS 中价,
+  SUM(CASE WHEN 产品售价 &lt;= 49 THEN 1 ELSE 0 END)                  AS 低价
+FROM olist_detail_wide
+GROUP BY 下单月份
+ORDER BY 下单月份;</pre>
+          </div>
+
+          <h4>品类环比</h4>
+          <div class="code">
+            <div class="code-hd"><span class="fn">category_mom.sql</span><span class="lang">SQL</span><button class="copy-btn">复制</button></div>
+<pre class="sql">SELECT 产品品类,
+  SUM(CASE WHEN 下单月份 = '2018-07' THEN 订单金额 ELSE 0 END) AS jul_gmv,
+  SUM(CASE WHEN 下单月份 = '2018-08' THEN 订单金额 ELSE 0 END) AS aug_gmv,
+  SUM(CASE WHEN 下单月份 = '2018-08' THEN 订单金额 ELSE 0 END)
+    - SUM(CASE WHEN 下单月份 = '2018-07' THEN 订单金额 ELSE 0 END) AS delta
+FROM olist_detail_wide
+WHERE 下单月份 IN ('2018-07', '2018-08')
+GROUP BY 产品品类
+ORDER BY delta ASC;</pre>
+          </div>
+        </div>
+      </details>
+
+      <details class="appendix-item">
+        <summary>附录 D · 下钻、用户、商家与履约 SQL</summary>
+        <div class="appendix-body">
+          <h4>rel / fer 月度</h4>
+          <div class="code">
+            <div class="code-hd"><span class="fn">rel_fer_monthly.sql</span><span class="lang">SQL</span><button class="copy-btn">复制</button></div>
+<pre class="sql">SELECT 产品品类, 下单月份,
+       COUNT(DISTINCT 订单ID)     AS 订单量,
+       ROUND(AVG(产品售价), 1)    AS 平均售价,
+       ROUND(AVG(运费), 2)        AS 平均运费
+FROM olist_detail_wide
+WHERE 产品品类 IN ('relogios_presentes', 'ferramentas_jardim')
+  AND 下单月份 BETWEEN '2018-01' AND '2018-08'
+GROUP BY 产品品类, 下单月份
+ORDER BY 产品品类, 下单月份;</pre>
+          </div>
+
+          <h4>用户分层</h4>
+          <div class="code">
+            <div class="code-hd"><span class="fn">user_cohort.sql</span><span class="lang">SQL · LAG</span><button class="copy-btn">复制</button></div>
+<pre class="sql">WITH ord AS (
+  SELECT DISTINCT 用户唯一ID AS uid, 订单ID, 下单时间 AS d
+  FROM olist_detail_wide
+),
+seq AS (
+  SELECT *, LAG(d) OVER (PARTITION BY uid ORDER BY d) AS prev
+  FROM ord
+)
+SELECT DATE_FORMAT(d,'%Y-%m') AS ym,
+  CASE WHEN prev IS NULL               THEN '新用户'
+       WHEN DATEDIFF(d, prev) &lt;= 90    THEN '老用户'
+       ELSE '回流用户' END              AS 用户类型,
+  COUNT(DISTINCT uid)                  AS 用户数
+FROM seq
+GROUP BY ym, 用户类型
+ORDER BY ym;</pre>
+          </div>
+
+          <h4>复购次数分布</h4>
+          <div class="code">
+            <div class="code-hd"><span class="fn">repurchase_dist.sql</span><span class="lang">SQL</span><button class="copy-btn">复制</button></div>
+<pre class="sql">WITH per_user AS (
+  SELECT 用户唯一ID, COUNT(DISTINCT 订单ID) AS 下单次数
+  FROM olist_detail_wide
+  GROUP BY 用户唯一ID
+)
+SELECT 下单次数, COUNT(*) AS 用户数
+FROM per_user
+GROUP BY 下单次数
+ORDER BY 下单次数;</pre>
+          </div>
+
+          <h4>商家 GMV 集中度</h4>
+          <div class="code">
+            <div class="code-hd"><span class="fn">seller_pareto.sql</span><span class="lang">SQL · 窗口函数</span><button class="copy-btn">复制</button></div>
+<pre class="sql">WITH seller_gmv AS (
+  SELECT 商家ID AS seller_id, SUM(订单金额) AS gmv
+  FROM olist_detail_wide
+  GROUP BY 商家ID
+),
+ranked AS (
+  SELECT seller_id, gmv,
+    SUM(gmv) OVER (ORDER BY gmv DESC
+                   ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+      / SUM(gmv) OVER ()                          AS cum_gmv_rate,
+    ROW_NUMBER() OVER (ORDER BY gmv DESC)
+      / COUNT(*) OVER ()                          AS seller_rate
+  FROM seller_gmv
+)
+SELECT seller_id, gmv, seller_rate, cum_gmv_rate
+FROM ranked
+WHERE cum_gmv_rate &gt;= 0.80
+ORDER BY cum_gmv_rate
+LIMIT 1;   -- ≈ 前 18.7% 商家覆盖 80% GMV</pre>
+          </div>
+
+          <h4>履约与评分</h4>
+          <div class="code">
+            <div class="code-hd"><span class="fn">delivery_review.sql</span><span class="lang">SQL</span><button class="copy-btn">复制</button></div>
+<pre class="sql">SELECT 评论分数,
+       ROUND(AVG(超时送达 = '超时') * 100, 1) AS 超时率,
+       COUNT(*)                              AS 订单数,
+       ROUND(AVG(实际送达耗时), 1)           AS 平均实际,
+       ROUND(AVG(预期送达耗时), 1)           AS 平均预期
+FROM olist_detail_wide
+GROUP BY 评论分数
+ORDER BY 评论分数;</pre>
+          </div>
+        </div>
+      </details>
+
+      <details class="appendix-item">
+        <summary>附录 E · 能力清单</summary>
+        <div class="appendix-body">
+          <table class="tbl">
+            <thead><tr><th>问题</th><th>SQL 手段</th><th>产出</th></tr></thead>
+            <tbody>
+              <tr><td>订单粒度不统一、多表易放大</td><td class="mono">CTE + LEFT JOIN + ROW_NUMBER()</td><td>一行一单宽表</td></tr>
+              <tr><td>整单 GMV 与商品属性并存</td><td class="mono">GROUP BY + SUM + 代表项</td><td>不重复计 GMV</td></tr>
+              <tr><td>用户新 / 老 / 回流分层</td><td class="mono">LAG() OVER (PARTITION BY …)</td><td>cohort 分组</td></tr>
+              <tr><td>复购率与下单次数分布</td><td class="mono">GROUP BY + HAVING / COUNT</td><td>复购基线 3.0%</td></tr>
+              <tr><td>品类环比与结构对比</td><td class="mono">条件聚合 (CASE WHEN) 透视</td><td>品类瀑布</td></tr>
+              <tr><td>价格带阈值与分箱</td><td class="mono">PERCENT_RANK() + CASE WHEN</td><td>R$49 / R$120</td></tr>
+              <tr><td>商家 80/20 集中度</td><td class="mono">SUM() OVER (ORDER BY …)</td><td>帕累托曲线</td></tr>
+              <tr><td>履约时长与超时判定</td><td class="mono">STR_TO_DATE + DATEDIFF</td><td>超时率 6.8%</td></tr>
+              <tr><td>地域份额</td><td class="mono">COUNT(DISTINCT) + SUM() OVER ()</td><td>SP 42.0%</td></tr>
+            </tbody>
+          </table>
+          <div class="code-tags" style="margin-top:18px">
+            <span class="chip">多表 JOIN</span><span class="chip">CTE 链式建模</span><span class="chip">窗口函数</span>
+            <span class="chip">ROW_NUMBER</span><span class="chip">LAG</span><span class="chip">SUM OVER</span>
+            <span class="chip">条件聚合 Pivot</span><span class="chip">日期函数</span><span class="chip">分位数</span>
+            <span class="chip a">口径设计</span><span class="chip a">去重与防放大</span><span class="chip a">帕累托</span>
+          </div>
+        </div>
+      </details>
+
+      <details class="appendix-item">
+        <summary>附录 F · 局限与待补数据</summary>
+        <div class="appendix-body">
+          <table class="tbl">
+            <thead><tr><th>当前回答不了</th><th>建议补的数据</th></tr></thead>
+            <tbody>
+              <tr><td>平台利润、毛利为什么变化</td><td>商品成本、平台佣金、履约成本</td></tr>
+              <tr><td>流量与投放是否带来有效增长</td><td>渠道、曝光、点击、广告花费</td></tr>
+              <tr><td>用户为什么离开、为什么不复购</td><td>问卷、客服工单、退款原因</td></tr>
+              <tr><td>竞品价格是否影响成交</td><td>竞品价格监控与比价数据</td></tr>
+              <tr><td>8 月下滑的完整因果链</td><td>供给事件记录、促销日历、更长时间序列</td></tr>
+            </tbody>
+          </table>
+          <div class="callout blue" style="margin-bottom:0">结论边界：这是历史归因，不是因果实验；8 月单月对比受季节、促销、供给事件影响。商家样本与缺失字段的限制，已在正文相应位置标注。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="maker-note"><span class="maker-label">制作说明</span><span class="maker-text">本页<b class="maker-own">图表与数据分析均由本人完成</b>；<b class="maker-ai">AI 仅用于网站搭建</b>。</span></div>
+  </div>
+  <div class="container foot-grid">
+    <div><h5>DATA SOURCE</h5><p>Olist Brazilian E-Commerce Public Dataset（Kaggle）</p><p>9 张 CSV → MySQL 8 → 明细宽表 → Power BI / 本页复现</p></div>
+    <div><h5>METHOD</h5><p>取数 · 清洗 · 问题拆解 · 多维下钻 · 归因</p><p>所有指标均可由 96,478 行宽表复算</p></div>
+    <div><h5>NOTE</h5><p class="foot-meta">图表以 Power BI 看板为主体复现；<br>页面为静态站点，离线可用。</p></div>
+  </div>
+  <div class="container" style="margin-top:28px"><p class="foot-meta">© 2026 · Olist GMV Diagnosis · MySQL · Power BI · SVG · GSAP</p></div>
+</footer>
+
+<script src="data.js"></script>
+<script src="lib/gsap.min.js"></script>
+<script src="lib/ScrollTrigger.min.js"></script>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
